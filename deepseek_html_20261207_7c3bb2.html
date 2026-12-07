@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ساعت عقربه‌ای | Analog Clock</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at 30% 30%, #1a1e2c, #0a0c14);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            padding: 20px;
+        }
+        .clock-container {
+            position: relative;
+            width: 90vmin;
+            max-width: 400px;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #2a3040, #151a24);
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.8),
+                inset 0 0 0 6px #3a4255,
+                inset 0 0 30px rgba(0, 0, 0, 0.6),
+                0 0 60px rgba(80, 140, 220, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .clock-face {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 40% 35%, #2e3548, #1c2230);
+            box-shadow: 
+                inset 0 4px 12px rgba(255, 255, 255, 0.08),
+                inset 0 -4px 12px rgba(0, 0, 0, 0.5),
+                0 0 0 3px #4a5268;
+            overflow: hidden;
+        }
+        /* درجه‌بندی ساعت */
+        .tick {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: 0 0;
+            background: #6a7a9a;
+            border-radius: 4px;
+        }
+        .tick.hour-tick {
+            width: 3px;
+            height: 12px;
+            background: #9aaac8;
+            box-shadow: 0 0 6px rgba(140, 180, 255, 0.4);
+        }
+        .tick.minute-tick {
+            width: 2px;
+            height: 7px;
+            background: #5a6a88;
+        }
+        /* اعداد ساعت */
+        .number {
+            position: absolute;
+            color: #c8d6ee;
+            font-weight: 600;
+            font-size: 5.5vmin;
+            text-shadow: 0 0 10px rgba(100, 160, 255, 0.5);
+            transform: translate(-50%, -50%);
+        }
+        @media (min-width: 500px) {
+            .number {
+                font-size: 22px;
+            }
+        }
+        /* عقربه‌ها */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 10px;
+            transition: transform 0.05s linear;
+            z-index: 10;
+        }
+        .hand.hour {
+            width: 6px;
+            height: 26%;
+            background: linear-gradient(to top, #d0dcf0, #f0f5ff);
+            box-shadow: 0 0 12px rgba(200, 220, 255, 0.6);
+            margin-left: -3px;
+        }
+        .hand.minute {
+            width: 4px;
+            height: 36%;
+            background: linear-gradient(to top, #b8c8e0, #e8f0ff);
+            box-shadow: 0 0 12px rgba(180, 210, 255, 0.6);
+            margin-left: -2px;
+        }
+        .hand.second {
+            width: 2px;
+            height: 42%;
+            background: linear-gradient(to top, #ff4d6d, #ff8fa3);
+            box-shadow: 0 0 15px rgba(255, 80, 120, 0.9);
+            margin-left: -1px;
+            z-index: 11;
+        }
+        /* مرکز ساعت */
+        .center-dot {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 14px;
+            height: 14px;
+            background: radial-gradient(circle, #ff8fa3, #c81e40);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 20px rgba(255, 80, 120, 0.9), 0 0 6px #fff;
+            z-index: 12;
+        }
+        .center-dot::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: #1a1e2c;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+        /* نمایش دیجیتال */
+        .digital-time {
+            margin-top: 30px;
+            font-size: 1.8rem;
+            color: #b8d0f0;
+            letter-spacing: 4px;
+            font-weight: 600;
+            text-shadow: 0 0 20px rgba(100, 160, 255, 0.6);
+            background: rgba(30, 40, 60, 0.6);
+            padding: 12px 30px;
+            border-radius: 50px;
+            border: 1px solid #3a4a6a;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+            direction: ltr;
+        }
+        .date-display {
+            margin-top: 12px;
+            font-size: 1rem;
+            color: #7a8aa8;
+            letter-spacing: 2px;
+            direction: rtl;
+        }
+        /* علامت‌های ساعت */
+        .brand {
+            position: absolute;
+            bottom: 22%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #5a6a88;
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+
+<div class="clock-container">
+    <div class="clock-face" id="clockFace">
+        <!-- درجه‌بندی و اعداد با جاوااسکریپت ساخته می‌شوند -->
+        <div class="hand hour" id="hourHand"></div>
+        <div class="hand minute" id="minuteHand"></div>
+        <div class="hand second" id="secondHand"></div>
+        <div class="center-dot"></div>
+        <div class="brand">⌚ ANALOG</div>
+    </div>
+</div>
+
+<div class="digital-time" id="digitalTime">00:00:00</div>
+<div class="date-display" id="dateDisplay"></div>
+
+<script>
+    (function() {
+        const clockFace = document.getElementById('clockFace');
+        const hourHand = document.getElementById('hourHand');
+        const minuteHand = document.getElementById('minuteHand');
+        const secondHand = document.getElementById('secondHand');
+        const digitalTime = document.getElementById('digitalTime');
+        const dateDisplay = document.getElementById('dateDisplay');
+
+        // ---------- ساخت درجه‌بندی و اعداد ----------
+        function buildClockFace() {
+            // اعداد ساعت
+            const numbers = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+            const radiusPercent = 38; // فاصله از مرکز (درصد)
+
+            numbers.forEach((num, i) => {
+                const angle = (i * 30 - 90) * (Math.PI / 180); // 12 ساعت → 30 درجه
+                const x = 50 + radiusPercent * Math.cos(angle);
+                const y = 50 + radiusPercent * Math.sin(angle);
+
+                const numEl = document.createElement('div');
+                numEl.className = 'number';
+                numEl.textContent = num;
+                numEl.style.left = x + '%';
+                numEl.style.top = y + '%';
+                clockFace.appendChild(numEl);
+            });
+
+            // درجه‌بندی‌ها (60 خط)
+            for (let i = 0; i < 60; i++) {
+                const angle = (i * 6 - 90) * (Math.PI / 180);
+                const isHour = i % 5 === 0;
+                const tick = document.createElement('div');
+                tick.className = 'tick ' + (isHour ? 'hour-tick' : 'minute-tick');
+
+                // موقعیت: از مرکز به سمت بیرون
+                const tickRadius = 47; // درصد از مرکز
+                const x = 50 + tickRadius * Math.cos(angle);
+                const y = 50 + tickRadius * Math.sin(angle);
+
+                tick.style.left = x + '%';
+                tick.style.top = y + '%';
+
+                // چرخش خط به سمت مرکز
+                const rotationDeg = i * 6;
+                // transform-origin: 0 0 → نیاز به تنظیم دقیق
+                // از آنجا که tick با top/left در موقعیت است و transform-origin 0 0 دارد،
+                // باید آن را بچرخانیم تا به سمت مرکز اشاره کند
+                tick.style.transform = `rotate(${rotationDeg}deg) translate(-50%, -50%)`;
+                // تنظیم اضافی برای اینکه خطوط به سمت مرکز باشند
+                tick.style.transformOrigin = 'center center';
+
+                // روش ساده‌تر: خط را در مرکز قرار داده و با rotate حول مرکز می‌چرخانیم
+                // بنابراین از روش دیگری استفاده می‌کنیم: خط را دقیقاً در مرکز قرار می‌دهیم و
+                // با rotate و translateY آن را به بیرون می‌بریم
+                // پاک کردن روش قبلی و استفاده از روش دقیق‌تر:
+                tick.style.left = '50%';
+                tick.style.top = '50%';
+                const dist = isHour ? '40%' : '44%';
+                // translateY منفی → به سمت بالا (قبل از چرخش)
+                // سپس rotate
+                tick.style.transform = `rotate(${rotationDeg}deg) translateY(-${dist})`;
+                tick.style.transformOrigin = '0 0';
+                // تنظیم موقعیت دقیق: چون transform-origin 0 0 است، باید خط را کمی جابجا کنیم
+                // در واقع خط از مرکز شروع می‌شود و translateY آن را به بیرون می‌برد
+                // اما width و height خط در جهت محور X و Y است
+                // برای اینکه خط عمود بر شعاع باشد، باید rotate(90deg) هم بدهیم
+                // راه حل بهتر: از المان با عرض کم و ارتفاع مشخص استفاده کنیم و آن را بچرخانیم
+                // در این حالت خط در جهت محور Y کشیده می‌شود و با rotate حول مرکز می‌چرخد
+                // پس transform نهایی: rotate(angle) translateY(-dist)
+                // و transform-origin باید center center باشد اگر خط در مرکز باشد
+                // برای سادگی، از روش زیر استفاده می‌کنیم:
+
+                // روش نهایی: قرار دادن خط در مرکز، با transform-origin center center،
+                // و چرخش حول مرکز
+                tick.style.left = '50%';
+                tick.style.top = '50%';
+                tick.style.transformOrigin = 'center center';
+                // عرض خط در جهت X است. برای اینکه خط به سمت بیرون باشد،
+                // باید آن را در جهت Y بچرخانیم. پس rotate(angle) و سپس translateY
+                // اما translateY بعد از rotate در جهت محور Y چرخیده عمل می‌کند
+                // بهترین روش: 
+                // transform: rotate(angle) translateY(-radius)
+                // با transform-origin: center center
+                // و قرار دادن خط دقیقاً در مرکز (left:50%, top:50%)
+                // خط با width=2, height=7 در مرکز قرار می‌گیرد
+                // سپس rotate(angle) آن را می‌چرخاند و translateY(-radius) آن را به بیرون می‌برد
+                // این کار خط را در جهت شعاع قرار می‌دهد (عمود بر محیط)
+                tick.style.left = '50%';
+                tick.style.top = '50%';
+                tick.style.transformOrigin = 'center center';
+                tick.style.transform = `rotate(${rotationDeg}deg) translateY(-${dist})`;
+
+                // تنظیم margin برای مرکز دقیق
+                tick.style.marginLeft = `-${isHour ? 1.5 : 1}px`;
+                tick.style.marginTop = `-${isHour ? 6 : 3.5}px`;
+
+                clockFace.appendChild(tick);
+            }
+        }
+
+        // ---------- به‌روزرسانی ساعت ----------
+        function updateClock() {
+            const now = new Date();
+
+            const hours = now.getHours() % 12;
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            // زاویه‌ها
+            const secondAngle = (seconds + milliseconds / 1000) * 6; // 360/60
+            const minuteAngle = minutes * 6 + seconds * 0.1;
+            const hourAngle = hours * 30 + minutes * 0.5;
+
+            secondHand.style.transform = `rotate(${secondAngle}deg)`;
+            minuteHand.style.transform = `rotate(${minuteAngle}deg)`;
+            hourHand.style.transform = `rotate(${hourAngle}deg)`;
+
+            // زمان دیجیتال
+            const pad = (n) => String(n).padStart(2, '0');
+            digitalTime.textContent = `${pad(now.getHours())}:${pad(minutes)}:${pad(seconds)}`;
+
+            // تاریخ
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateDisplay.textContent = now.toLocaleDateString('fa-IR', options);
+
+            requestAnimationFrame(updateClock);
+        }
+
+        // ---------- راه‌اندازی ----------
+        buildClockFace();
+        updateClock();
+    })();
+</script>
+</body>
+</html>
