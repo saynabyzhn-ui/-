@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مار کره‌ای سه‌بعدی | 3D Snake</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: linear-gradient(145deg, #0d1117 0%, #1a2233 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9), inset 0 0 0 2px #3a4a6a;
+            border: 2px solid #5a7a9a;
+        }
+        #canvas3D {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: #0a0e1a;
+        }
+        .info-panel {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .scores {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+            flex-wrap: wrap;
+        }
+        .score-box {
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: 1rem;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .p1-box {
+            background: rgba(180, 100, 220, 0.7);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(180, 100, 220, 0.5);
+        }
+        .lives-box {
+            background: rgba(220, 100, 120, 0.7);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(220, 100, 120, 0.5);
+        }
+        .score-box span {
+            color: #ffe484;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px #ffd700;
+        }
+        .controls {
+            display: flex;
+            gap: 8px;
+            pointer-events: auto;
+        }
+        .btn {
+            border: none;
+            padding: 8px 16px;
+            font-weight: bold;
+            font-size: 1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-family: inherit;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: 0.15s;
+        }
+        .sound-btn {
+            background: rgba(100, 80, 160, 0.8);
+            color: #e0d0ff;
+        }
+        .sound-btn:hover {
+            background: rgba(140, 110, 200, 0.9);
+        }
+        .sound-btn.muted {
+            background: rgba(140, 70, 70, 0.8);
+            color: #ffb3b3;
+        }
+        .restart-btn {
+            background: rgba(240, 140, 180, 0.9);
+            color: #2a1020;
+            box-shadow: 0 4px 0 rgba(180, 80, 120, 0.8);
+        }
+        .restart-btn:hover {
+            background: rgba(255, 170, 200, 1);
+        }
+        .restart-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(180, 80, 120, 0.8);
+        }
+        .keys-hint {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            z-index: 10;
+            pointer-events: none;
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+            padding: 0 10px;
+        }
+        .keys-hint span {
+            background: rgba(20, 30, 50, 0.8);
+            backdrop-filter: blur(8px);
+            padding: 5px 14px;
+            border-radius: 30px;
+            color: #9ab;
+            border: 1px solid rgba(100, 150, 200, 0.3);
+        }
+
+        /* ---------- دکمه‌های لمسی برای موبایل ---------- */
+        .mobile-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 10px 15px;
+            z-index: 15;
+            pointer-events: none;
+            background: linear-gradient(to top, rgba(10, 14, 26, 0.6) 0%, transparent 100%);
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 56px);
+            grid-template-rows: repeat(3, 56px);
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .dpad-btn {
+            background: rgba(60, 80, 120, 0.75);
+            border: 1px solid rgba(120, 160, 220, 0.5);
+            border-radius: 16px;
+            color: #cde;
+            font-size: 1.6rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(6px);
+            cursor: pointer;
+            transition: background 0.1s, transform 0.05s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .dpad-btn:active, .dpad-btn.pressed {
+            background: rgba(120, 160, 220, 0.9);
+            color: #fff;
+            transform: scale(0.92);
+        }
+        .dpad-up    { grid-column: 2; grid-row: 1; }
+        .dpad-left  { grid-column: 1; grid-row: 2; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down  { grid-column: 2; grid-row: 3; }
+        .dpad-center { grid-column: 2; grid-row: 2; background: transparent; border: none; box-shadow: none; pointer-events: none; }
+
+        .overlay-message {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(6px);
+            z-index: 20;
+            color: #fff;
+            text-align: center;
+            padding: 20px;
+        }
+        .overlay-message h1 {
+            font-size: 2.6rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 30px rgba(255, 200, 100, 0.8);
+        }
+        .overlay-message p {
+            font-size: 1.3rem;
+            margin: 8px 0;
+            color: #ccd;
+        }
+
+        /* ---------- واکنش‌گرا ---------- */
+        @media (max-width: 850px) {
+            #gameContainer {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+            }
+            .info-panel {
+                top: 8px; left: 8px; right: 8px;
+            }
+            .score-box {
+                padding: 5px 12px;
+                font-size: 0.85rem;
+            }
+            .score-box span {
+                font-size: 1rem;
+            }
+            .btn {
+                padding: 7px 14px;
+                font-size: 0.9rem;
+            }
+            .keys-hint {
+                display: none;
+            }
+            .mobile-controls {
+                display: flex;
+            }
+            .overlay-message h1 {
+                font-size: 2rem;
+            }
+            .overlay-message p {
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .dpad {
+                grid-template-columns: repeat(3, 48px);
+                grid-template-rows: repeat(3, 48px);
+                gap: 5px;
+            }
+            .dpad-btn {
+                font-size: 1.3rem;
+                border-radius: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="gameContainer">
+    <canvas id="canvas3D"></canvas>
+
+    <div class="info-panel">
+        <div class="scores">
+            <div class="score-box p1-box">🐍 امتیاز <span id="p1Score">0</span></div>
+            <div class="score-box lives-box">❤️ جان <span id="livesDisplay">3</span></div>
+        </div>
+        <div class="controls">
+            <button class="btn sound-btn" id="soundBtn">🔊</button>
+            <button class="btn restart-btn" id="restartBtn">↻ دوباره</button>
+        </div>
+    </div>
+
+    <div class="keys-hint">
+        <span>⌨️ فلش‌ها برای حرکت</span>
+    </div>
+
+    <!-- دکمه‌های لمسی موبایل -->
+    <div class="mobile-controls" id="mobileControls">
+        <div class="dpad">
+            <div class="dpad-btn dpad-up" data-dir="UP">▲</div>
+            <div class="dpad-btn dpad-left" data-dir="LEFT">◀</div>
+            <div class="dpad-center"></div>
+            <div class="dpad-btn dpad-right" data-dir="RIGHT">▶</div>
+            <div class="dpad-btn dpad-down" data-dir="DOWN">▼</div>
+        </div>
+    </div>
+
+    <div class="overlay-message" id="overlay" style="display:none;">
+        <h1 id="overlayTitle">بازی تمام!</h1>
+        <p id="overlaySub"></p>
+        <button class="btn restart-btn" id="overlayRestartBtn" style="margin-top:20px; font-size:1.2rem; padding:12px 30px;">بازی جدید</button>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    (function() {
+        // ---------- تنظیمات ----------
+        const GRID_SIZE = 20;
+        const CELL_SIZE = 1;
+        const BOARD_OFFSET = -(GRID_SIZE * CELL_SIZE) / 2 + CELL_SIZE / 2;
+        const ENEMY_COUNT = 3;
+        const INITIAL_LIVES = 3;
+        const ENEMY_MOVE_INTERVAL = 2;
+
+        // ---------- صدا ----------
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.2, slideTo = null) {
+            if (!soundEnabled || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo !== null) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+                gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function soundEat() {
+            playTone(880, 0.08, 'square', 0.15);
+            setTimeout(() => playTone(1320, 0.12, 'square', 0.15), 60);
+        }
+        function soundHit() {
+            playTone(200, 0.15, 'sawtooth', 0.25);
+            setTimeout(() => playTone(150, 0.2, 'sawtooth', 0.25), 80);
+        }
+        function soundGameOver() {
+            playTone(440, 0.2, 'sawtooth', 0.2);
+            setTimeout(() => playTone(330, 0.25, 'sawtooth', 0.2), 150);
+            setTimeout(() => playTone(220, 0.4, 'sawtooth', 0.2), 350);
+        }
+        function soundWin() {
+            playTone(523.25, 0.15, 'triangle', 0.2);
+            setTimeout(() => playTone(659.25, 0.15, 'triangle', 0.2), 120);
+            setTimeout(() => playTone(783.99, 0.15, 'triangle', 0.2), 240);
+            setTimeout(() => playTone(1046.50, 0.4, 'triangle', 0.25), 360);
+        }
+
+        // ---------- متغیرهای بازی ----------
+        let player = [];
+        let playerDir = 'RIGHT', nextPlayerDir = 'RIGHT';
+        let score = 0;
+        let lives = INITIAL_LIVES;
+        let invincible = false;
+        let invincibleTimer = 0;
+
+        let enemies = [];
+        let food = { x: 10, y: 10 };
+        let obstacles = [];
+        let gameOver = false, winFlag = false;
+        let gameInterval = null;
+        let gameSpeed = 280;
+        let frameCount = 0;
+
+        // ---------- صحنه سه‌بعدی ----------
+        let scene, camera, renderer;
+        const meshMap = new Map();
+
+        function initThree() {
+            const canvas = document.getElementById('canvas3D');
+            const container = document.getElementById('gameContainer');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0e1a);
+            scene.fog = new THREE.Fog(0x0a0e1a, 18, 45);
+
+            camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 18, 14);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            const ambientLight = new THREE.AmbientLight(0x8899cc, 0.7);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            dirLight.position.set(8, 20, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 40;
+            dirLight.shadow.camera.left = -15;
+            dirLight.shadow.camera.right = 15;
+            dirLight.shadow.camera.top = 15;
+            dirLight.shadow.camera.bottom = -15;
+            scene.add(dirLight);
+
+            const fillLight = new THREE.PointLight(0xaa88ff, 0.6, 30);
+            fillLight.position.set(-8, 10, -8);
+            scene.add(fillLight);
+
+            const boardGeo = new THREE.BoxGeometry(GRID_SIZE * CELL_SIZE, 0.3, GRID_SIZE * CELL_SIZE);
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0x1e2a3a, roughness: 0.6, metalness: 0.2 });
+            const board = new THREE.Mesh(boardGeo, boardMat);
+            board.position.y = -0.15;
+            board.receiveShadow = true;
+            scene.add(board);
+
+            const gridHelper = new THREE.GridHelper(GRID_SIZE * CELL_SIZE, GRID_SIZE, 0x3a5a7a, 0x2a3a5a);
+            gridHelper.position.y = 0.01;
+            scene.add(gridHelper);
+
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3a5a, transparent: true, opacity: 0.4, roughness: 0.8 });
+            const wallHeight = 0.8;
+            const halfSize = (GRID_SIZE * CELL_SIZE) / 2;
+            const wallN = new THREE.Mesh(new THREE.BoxGeometry(GRID_SIZE * CELL_SIZE, wallHeight, 0.2), wallMat);
+            wallN.position.set(0, wallHeight/2, -halfSize);
+            wallN.receiveShadow = true;
+            scene.add(wallN);
+            const wallS = new THREE.Mesh(new THREE.BoxGeometry(GRID_SIZE * CELL_SIZE, wallHeight, 0.2), wallMat);
+            wallS.position.set(0, wallHeight/2, halfSize);
+            wallS.receiveShadow = true;
+            scene.add(wallS);
+            const wallW = new THREE.Mesh(new THREE.BoxGeometry(0.2, wallHeight, GRID_SIZE * CELL_SIZE), wallMat);
+            wallW.position.set(-halfSize, wallHeight/2, 0);
+            wallW.receiveShadow = true;
+            scene.add(wallW);
+            const wallE = new THREE.Mesh(new THREE.BoxGeometry(0.2, wallHeight, GRID_SIZE * CELL_SIZE), wallMat);
+            wallE.position.set(halfSize, wallHeight/2, 0);
+            wallE.receiveShadow = true;
+            scene.add(wallE);
+
+            for (let i = 0; i < 4; i++) {
+                const pointLight = new THREE.PointLight(0x6688cc, 0.3, 20);
+                pointLight.position.set((Math.random() - 0.5) * 15, 3 + Math.random() * 3, (Math.random() - 0.5) * 15);
+                scene.add(pointLight);
+            }
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('gameContainer');
+            if (!camera || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function gridToWorld(x, y, zHeight = 0.5) {
+            return new THREE.Vector3(x * CELL_SIZE + BOARD_OFFSET, zHeight, y * CELL_SIZE + BOARD_OFFSET);
+        }
+
+        // ---------- به‌روزرسانی مش‌ها ----------
+        function updateMeshes() {
+            if (!scene) return;
+            const activeKeys = new Set();
+
+            // بازیکن
+            player.forEach((seg, i) => {
+                const key = `p_${i}`;
+                activeKeys.add(key);
+                if (!meshMap.has(key)) {
+                    const isHead = i === 0;
+                    const radius = isHead ? CELL_SIZE * 0.45 : CELL_SIZE * 0.38;
+                    const geo = new THREE.SphereGeometry(radius, 24, 24);
+                    let color = isHead ? 0xffc2d9 : 0xb87fd4;
+                    if (isHead && invincible) color = 0xffffff;
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: color,
+                        roughness: 0.3,
+                        metalness: 0.4,
+                        emissive: isHead ? 0x553355 : 0x221133,
+                        emissiveIntensity: isHead ? 0.7 : 0.3
+                    });
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    scene.add(mesh);
+                    meshMap.set(key, mesh);
+                }
+                const mesh = meshMap.get(key);
+                const pos = gridToWorld(seg.x, seg.y, 0.45 + (i === 0 ? 0.05 : 0));
+                mesh.position.copy(pos);
+                if (i === 0 && invincible) {
+                    const blink = Math.sin(performance.now() * 0.02) > 0;
+                    mesh.material.emissiveIntensity = blink ? 1.0 : 0.2;
+                } else if (i === 0) {
+                    mesh.material.emissiveIntensity = 0.7;
+                }
+                if (i === 0) {
+                    if (playerDir === 'RIGHT') mesh.rotation.y = 0;
+                    else if (playerDir === 'LEFT') mesh.rotation.y = Math.PI;
+                    else if (playerDir === 'UP') mesh.rotation.y = -Math.PI/2;
+                    else if (playerDir === 'DOWN') mesh.rotation.y = Math.PI/2;
+                }
+            });
+
+            // دشمن‌ها
+            enemies.forEach((enemy, ei) => {
+                if (!enemy.alive) return;
+                enemy.body.forEach((seg, i) => {
+                    const key = `e_${ei}_${i}`;
+                    activeKeys.add(key);
+                    if (!meshMap.has(key)) {
+                        const isHead = i === 0;
+                        const radius = isHead ? CELL_SIZE * 0.42 : CELL_SIZE * 0.35;
+                        const geo = new THREE.SphereGeometry(radius, 20, 20);
+                        let color = isHead ? 0xff8888 : 0xff4444;
+                        const mat = new THREE.MeshStandardMaterial({
+                            color: color,
+                            roughness: 0.4,
+                            metalness: 0.3,
+                            emissive: isHead ? 0x551111 : 0x220000,
+                            emissiveIntensity: isHead ? 0.6 : 0.3
+                        });
+                        const mesh = new THREE.Mesh(geo, mat);
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        scene.add(mesh);
+                        meshMap.set(key, mesh);
+                    }
+                    const mesh = meshMap.get(key);
+                    const pos = gridToWorld(seg.x, seg.y, 0.42 + (i === 0 ? 0.03 : 0));
+                    mesh.position.copy(pos);
+                });
+            });
+
+            // غذا
+            activeKeys.add('food');
+            if (!meshMap.has('food')) {
+                const geo = new THREE.SphereGeometry(CELL_SIZE * 0.4, 20, 20);
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0xff6b8b,
+                    roughness: 0.2,
+                    metalness: 0.6,
+                    emissive: 0x551122,
+                    emissiveIntensity: 0.8
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+                meshMap.set('food', mesh);
+            }
+            const foodMesh = meshMap.get('food');
+            const foodPos = gridToWorld(food.x, food.y, 0.5);
+            const t = performance.now() * 0.003;
+            foodMesh.position.copy(foodPos);
+            foodMesh.position.y = 0.5 + Math.sin(t) * 0.15;
+            foodMesh.rotation.y += 0.03;
+
+            // موانع
+            obstacles.forEach((obs, i) => {
+                const key = `obs_${i}_${obs.x}_${obs.y}`;
+                activeKeys.add(key);
+                if (!meshMap.has(key)) {
+                    const geo = new THREE.BoxGeometry(CELL_SIZE * 0.8, 0.7, CELL_SIZE * 0.8);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0xe06b9c,
+                        roughness: 0.5,
+                        metalness: 0.4,
+                        emissive: 0x441122,
+                        emissiveIntensity: 0.4
+                    });
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    scene.add(mesh);
+                    meshMap.set(key, mesh);
+                }
+                const mesh = meshMap.get(key);
+                const pos = gridToWorld(obs.x, obs.y, 0.35);
+                mesh.position.copy(pos);
+                mesh.rotation.y += 0.005;
+            });
+
+            for (let [key, mesh] of meshMap) {
+                if (!activeKeys.has(key)) {
+                    scene.remove(mesh);
+                    mesh.geometry.dispose();
+                    mesh.material.dispose();
+                    meshMap.delete(key);
+                }
+            }
+        }
+
+        // ---------- منطق ----------
+        function isCellOccupied(x, y, ignorePlayerTail = false) {
+            for (let i = 0; i < player.length; i++) {
+                if (ignorePlayerTail && i === player.length - 1) continue;
+                if (player[i].x === x && player[i].y === y) return true;
+            }
+            for (let e of enemies) {
+                if (!e.alive) continue;
+                for (let s of e.body) {
+                    if (s.x === x && s.y === y) return true;
+                }
+            }
+            for (let obs of obstacles) {
+                if (obs.x === x && obs.y === y) return true;
+            }
+            return false;
+        }
+
+        function getRandomFreeCell() {
+            const free = [];
+            for (let i = 0; i < GRID_SIZE; i++)
+                for (let j = 0; j < GRID_SIZE; j++)
+                    if (!isCellOccupied(i, j)) free.push({ x: i, y: j });
+            if (free.length === 0) return null;
+            return free[Math.floor(Math.random() * free.length)];
+        }
+
+        function addRandomObstacle() {
+            const free = [];
+            for (let i = 3; i < GRID_SIZE - 3; i++) {
+                for (let j = 3; j < GRID_SIZE - 3; j++) {
+                    if (j >= 5 && j <= 15 && i >= 8 && i <= 12) continue;
+                    if (!isCellOccupied(i, j)) free.push({ x: i, y: j });
+                }
+            }
+            if (free.length === 0) return;
+            const chosen = free[Math.floor(Math.random() * free.length)];
+            if (chosen && !(chosen.x === food.x && chosen.y === food.y)) obstacles.push(chosen);
+        }
+
+        function spawnFood() {
+            const free = getRandomFreeCell();
+            if (free) food = free;
+            else { winFlag = true; gameOver = true; stopGame(); soundWin(); showOverlay('🏆 بردی!', 'همه جا پر شد!'); }
+        }
+
+        function createEnemy(startX, startY, dir) {
+            return {
+                body: [
+                    { x: startX, y: startY },
+                    { x: startX - (dir === 'RIGHT' ? 1 : dir === 'LEFT' ? -1 : 0), y: startY - (dir === 'DOWN' ? 1 : dir === 'UP' ? -1 : 0) },
+                    { x: startX - (dir === 'RIGHT' ? 2 : dir === 'LEFT' ? -2 : 0), y: startY - (dir === 'DOWN' ? 2 : dir === 'UP' ? -2 : 0) }
+                ],
+                dir: dir,
+                alive: true
+            };
+        }
+
+        function chooseEnemyDir(enemy) {
+            const head = enemy.body[0];
+            const opposite = { 'UP': 'DOWN', 'DOWN': 'UP', 'LEFT': 'RIGHT', 'RIGHT': 'LEFT' };
+            const possible = ['UP', 'DOWN', 'LEFT', 'RIGHT'].filter(d => d !== opposite[enemy.dir]);
+
+            let bestDir = null;
+            let bestScore = Infinity;
+
+            for (let d of possible) {
+                let nx = head.x + (d === 'RIGHT' ? 1 : d === 'LEFT' ? -1 : 0);
+                let ny = head.y + (d === 'DOWN' ? 1 : d === 'UP' ? -1 : 0);
+
+                if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) continue;
+                const bodyWithoutTail = enemy.body.slice(0, -1);
+                if (bodyWithoutTail.some(s => s.x === nx && s.y === ny)) continue;
+                if (player.some(s => s.x === nx && s.y === ny)) continue;
+                if (obstacles.some(o => o.x === nx && o.y === ny)) continue;
+                let hitOther = false;
+                for (let other of enemies) {
+                    if (other === enemy || !other.alive) continue;
+                    if (other.body.some(s => s.x === nx && s.y === ny)) { hitOther = true; break; }
+                }
+                if (hitOther) continue;
+
+                const dist = Math.abs(nx - food.x) + Math.abs(ny - food.y);
+                const noise = Math.random() * 1.5;
+                const score = dist + noise;
+
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestDir = d;
+                }
+            }
+
+            if (!bestDir) {
+                const safe = possible.filter(d => {
+                    let nx = head.x + (d === 'RIGHT' ? 1 : d === 'LEFT' ? -1 : 0);
+                    let ny = head.y + (d === 'DOWN' ? 1 : d === 'UP' ? -1 : 0);
+                    return nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE;
+                });
+                bestDir = safe.length > 0 ? safe[Math.floor(Math.random() * safe.length)] : enemy.dir;
+            }
+
+            return bestDir;
+        }
+
+        function moveEnemy(enemy) {
+            if (!enemy.alive) return;
+            const newDir = chooseEnemyDir(enemy);
+            enemy.dir = newDir;
+
+            const head = enemy.body[0];
+            let nx = head.x + (newDir === 'RIGHT' ? 1 : newDir === 'LEFT' ? -1 : 0);
+            let ny = head.y + (newDir === 'DOWN' ? 1 : newDir === 'UP' ? -1 : 0);
+
+            if (player.some(s => s.x === nx && s.y === ny)) {
+                if (!invincible) loseLife();
+                enemy.alive = false;
+                return;
+            }
+
+            enemy.body.unshift({ x: nx, y: ny });
+
+            if (nx === food.x && ny === food.y) {
+                spawnFood();
+            } else {
+                enemy.body.pop();
+            }
+        }
+
+        function loseLife() {
+            lives--;
+            document.getElementById('livesDisplay').textContent = lives;
+            soundHit();
+            invincible = true;
+            invincibleTimer = 30;
+
+            if (lives <= 0) {
+                gameOver = true;
+                stopGame();
+                soundGameOver();
+                showOverlay('💀 باختی!', `امتیاز نهایی: ${score}`);
+            }
+        }
+
+        function resetGame() {
+            if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+
+            player = [{ x: 6, y: 10 }, { x: 5, y: 10 }, { x: 4, y: 10 }];
+            playerDir = 'RIGHT'; nextPlayerDir = 'RIGHT';
+            score = 0; lives = INITIAL_LIVES;
+            invincible = false; invincibleTimer = 0;
+            document.getElementById('p1Score').textContent = '0';
+            document.getElementById('livesDisplay').textContent = lives;
+
+            gameOver = false; winFlag = false;
+            frameCount = 0;
+
+            obstacles = [];
+            for (let i = 0; i < 4; i++) addRandomObstacle();
+
+            enemies = [];
+            const enemyStarts = [
+                { x: 15, y: 3, dir: 'LEFT' },
+                { x: 3, y: 16, dir: 'RIGHT' },
+                { x: 16, y: 16, dir: 'LEFT' }
+            ];
+            for (let i = 0; i < Math.min(ENEMY_COUNT, enemyStarts.length); i++) {
+                const st = enemyStarts[i];
+                enemies.push(createEnemy(st.x, st.y, st.dir));
+            }
+
+            const free = getRandomFreeCell();
+            food = free || { x: 10, y: 10 };
+
+            for (let [key, mesh] of meshMap) {
+                scene.remove(mesh);
+                mesh.geometry.dispose();
+                mesh.material.dispose();
+            }
+            meshMap.clear();
+
+            initAudio();
+            startGameLoop();
+            hideOverlay();
+            updateMeshes();
+        }
+
+        function startGameLoop() {
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(() => {
+                if (!gameOver) update();
+                updateMeshes();
+            }, gameSpeed);
+        }
+
+        function stopGame() {
+            if (gameInterval) { clearInterval(gameInterval); gameInterval = null; }
+        }
+
+        function update() {
+            if (gameOver) return;
+            frameCount++;
+
+            if (invincibleTimer > 0) {
+                invincibleTimer--;
+                if (invincibleTimer <= 0) invincible = false;
+            }
+
+            if (nextPlayerDir === 'UP' && playerDir !== 'DOWN') playerDir = 'UP';
+            else if (nextPlayerDir === 'DOWN' && playerDir !== 'UP') playerDir = 'DOWN';
+            else if (nextPlayerDir === 'LEFT' && playerDir !== 'RIGHT') playerDir = 'LEFT';
+            else if (nextPlayerDir === 'RIGHT' && playerDir !== 'LEFT') playerDir = 'RIGHT';
+
+            const head = player[0];
+            let nx = head.x + (playerDir === 'RIGHT' ? 1 : playerDir === 'LEFT' ? -1 : 0);
+            let ny = head.y + (playerDir === 'DOWN' ? 1 : playerDir === 'UP' ? -1 : 0);
+
+            if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE) {
+                if (!invincible) loseLife();
+            } else {
+                if (obstacles.some(o => o.x === nx && o.y === ny)) {
+                    if (!invincible) loseLife();
+                }
+                else if (player.slice(0, -1).some(s => s.x === nx && s.y === ny)) {
+                    if (!invincible) loseLife();
+                }
+                else {
+                    let hitEnemy = false;
+                    for (let enemy of enemies) {
+                        if (!enemy.alive) continue;
+                        if (enemy.body.some(s => s.x === nx && s.y === ny)) {
+                            hitEnemy = true;
+                            break;
+                        }
+                    }
+                    if (hitEnemy && !invincible) {
+                        loseLife();
+                    } else {
+                        player.unshift({ x: nx, y: ny });
+                        if (nx === food.x && ny === food.y) {
+                            score++;
+                            document.getElementById('p1Score').textContent = score;
+                            soundEat();
+                            if (score % 3 === 0 && obstacles.length < 12) addRandomObstacle();
+                            spawnFood();
+                        } else {
+                            player.pop();
+                        }
+                    }
+                }
+            }
+
+            if (frameCount % ENEMY_MOVE_INTERVAL === 0) {
+                for (let enemy of enemies) {
+                    if (enemy.alive) moveEnemy(enemy);
+                }
+            }
+
+            enemies = enemies.filter(e => e.alive);
+
+            if (enemies.length === 0 && !gameOver) {
+                const free = getRandomFreeCell();
+                if (free) {
+                    const dirs = ['UP', 'DOWN', 'LEFT', 'RIGHT'];
+                    const d = dirs[Math.floor(Math.random() * 4)];
+                    enemies.push(createEnemy(free.x, free.y, d));
+                }
+            }
+
+            const totalOccupied = player.length + obstacles.length + enemies.reduce((sum, e) => sum + (e.alive ? e.body.length : 0), 0);
+            if (totalOccupied >= GRID_SIZE * GRID_SIZE) {
+                winFlag = true;
+                gameOver = true;
+                stopGame();
+                soundWin();
+                showOverlay('🏆 بردی!', 'همه جا پر شد!');
+            }
+
+            if (lives <= 0 && !gameOver) {
+                gameOver = true;
+                stopGame();
+                soundGameOver();
+                showOverlay('💀 باختی!', `امتیاز نهایی: ${score}`);
+            }
+        }
+
+        function showOverlay(title, sub) {
+            document.getElementById('overlayTitle').textContent = title;
+            document.getElementById('overlaySub').textContent = sub;
+            document.getElementById('overlay').style.display = 'flex';
+        }
+
+        function hideOverlay() {
+            document.getElementById('overlay').style.display = 'none';
+        }
+
+        // ---------- ورودی (فقط فلش‌ها + لمسی) ----------
+        function handleKeyDown(e) {
+            const key = e.key;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'W', 'a', 'A', 's', 'S', 'd', 'D'].includes(key)) {
+                e.preventDefault();
+            }
+            initAudio();
+            if (gameOver) return;
+
+            // فقط کلیدهای جهت‌دار (و WASD به عنوان پشتیبان)
+            if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+                if (playerDir !== 'DOWN') nextPlayerDir = 'UP';
+            } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+                if (playerDir !== 'UP') nextPlayerDir = 'DOWN';
+            } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+                if (playerDir !== 'RIGHT') nextPlayerDir = 'LEFT';
+            } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+                if (playerDir !== 'LEFT') nextPlayerDir = 'RIGHT';
+            }
+        }
+
+        // ---------- کنترل لمسی ----------
+        function setupMobileControls() {
+            const buttons = document.querySelectorAll('.dpad-btn');
+            buttons.forEach(btn => {
+                const dir = btn.dataset.dir;
+                const handler = (e) => {
+                    e.preventDefault();
+                    initAudio();
+                    if (gameOver) return;
+                    if (dir === 'UP' && playerDir !== 'DOWN') nextPlayerDir = 'UP';
+                    else if (dir === 'DOWN' && playerDir !== 'UP') nextPlayerDir = 'DOWN';
+                    else if (dir === 'LEFT' && playerDir !== 'RIGHT') nextPlayerDir = 'LEFT';
+                    else if (dir === 'RIGHT' && playerDir !== 'LEFT') nextPlayerDir = 'RIGHT';
+
+                    // افکت فشرده شدن
+                    btn.classList.add('pressed');
+                    setTimeout(() => btn.classList.remove('pressed'), 120);
+                };
+                btn.addEventListener('touchstart', handler, { passive: false });
+                btn.addEventListener('mousedown', handler);
+                // جلوگیری از دوبار اجرا در مرورگرهای لمسی
+                btn.addEventListener('touchend', (e) => e.preventDefault());
+            });
+
+            // جلوگیری از اسکرول با لمس روی D-pad
+            const dpad = document.querySelector('.dpad');
+            dpad.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+        }
+
+        document.getElementById('restartBtn').addEventListener('click', () => { initAudio(); resetGame(); });
+        document.getElementById('overlayRestartBtn').addEventListener('click', () => { initAudio(); resetGame(); });
+        document.getElementById('soundBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundBtn');
+            if (soundEnabled) { btn.textContent = '🔊'; btn.classList.remove('muted'); initAudio(); playTone(880, 0.1, 'sine', 0.15); }
+            else { btn.textContent = '🔇'; btn.classList.add('muted'); }
+        });
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keydown', (e) => { if (e.key.startsWith('Arrow')) e.preventDefault(); }, { passive: false });
+
+        // ---------- راه‌اندازی ----------
+        initThree();
+        resetGame();
+        setupMobileControls();
+
+        function renderLoop() {
+            requestAnimationFrame(renderLoop);
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+        renderLoop();
+
+        document.addEventListener('click', function initOnFirstClick() {
+            initAudio();
+            document.removeEventListener('click', onFirstClick);
+        }, { once: true });
+    })();
+</script>
+</body>
+</html>
